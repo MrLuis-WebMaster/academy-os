@@ -27,7 +27,7 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.0",
     "zod": "^4.0.0",
-    "better-auth": "1.7.27",
+    "better-auth": "1.7.28",
     "express": "^5.1.0"
   },
   "devDependencies": {
