@@ -12,7 +12,7 @@
     "vue": "3.5.46",
     "pinia": "4.1.0",
     "vue-router": "5.5.1",
-    "@tanstack/vue-query": "5.108.1",
+    "@tanstack/vue-query": "5.108.4",
     "lucide-vue-next": "1.0.0",
     "better-auth": "1.7.27",
     "@academy-os/ui": "workspace:*"
