@@ -1089,6 +1089,7 @@ model EmailNoticeDelivery {
  leaseToken String?
  leaseUntil DateTime?
  providerId String?
+ recipientFingerprint String?
  errorCode String?
  createdAt DateTime @default(now())
  finishedAt DateTime?
@@ -1103,4 +1104,9 @@ model EmailProviderFeedback {
  receivedAt DateTime @default(now())
  @@id([providerId,kind])
  @@index([receivedAt])
+}
+
+model EmailSuppression {
+ recipientFingerprint String @id
+ createdAt DateTime @default(now())
 }
