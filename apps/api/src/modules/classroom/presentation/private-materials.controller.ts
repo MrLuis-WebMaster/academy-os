@@ -2,6 +2,7 @@ import {BadRequestException,Body,ConflictException,Controller,Delete,ForbiddenEx
 import {FileInterceptor} from '@nestjs/platform-express';
 import type {Response} from 'express';
 import type {AuthenticatedRequest} from '../../../auth/session.guard.js';
+import {drivePickerConfig} from '../infrastructure/drive-picker-config.js';
 import {PrivateMaterialUseCases} from '../application/private-material-use-cases.js';
 import {MAX_FILE_BYTES,InvalidPrivateMaterial,PrivateMaterialDenied,PrivateMaterialMissing,PrivateMaterialQuota,PrivateMaterialDisabled} from '../domain/private-material.js';
 
@@ -23,7 +24,7 @@ export class PrivateMaterialsController{
  }
  @Get()
  async list(@Req() req:AuthenticatedRequest,@Param('workspaceId') workspaceId:string){
-  try{return await this.files.list(workspaceId,req.academyUser!.id);}catch(e){return this.fail(e);}
+  try{const result=await this.files.list(workspaceId,req.academyUser!.id);return {...result,drivePicker:drivePickerConfig(result.uploadsEnabled,process.env)};}catch(e){return this.fail(e);}
  }
  @Post()
  @UseInterceptors(FileInterceptor('file',{limits:{fileSize:MAX_FILE_BYTES,files:1,fields:2,fieldSize:1024,parts:4}}))
