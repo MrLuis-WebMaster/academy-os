@@ -1,4 +1,7 @@
 import {Module} from '@nestjs/common';
+import {FlashcardReviewsController} from './presentation/flashcard-reviews.controller.js';
+import {FlashcardReviews} from './application/flashcard-reviews.js';
+import {PrismaFlashcardReviews} from './infrastructure/prisma-flashcard-reviews.js';
 import {AiLearningAssetsController} from './presentation/ai-learning-assets.controller.js';
 import {SuggestLearningAssetUseCase} from './application/suggest-learning-asset.js';
 import {PrismaAiLearningAssetsRepository} from './infrastructure/prisma-ai-learning-assets.js';
@@ -32,8 +35,11 @@ import {PrismaStudentTutorRepository} from './infrastructure/prisma-student-tuto
 import {OpenAiTutorAdapter} from './infrastructure/openai-tutor-adapter.js';
 
 @Module({
- controllers:[AiLearningAssetsController,LearningAssetsController,SosReferralsController,TeachingMethodologyController,StudentProgressController,PracticeController,ClassAliveController,AiClassAliveController,ProfeSosController],
+ controllers:[AiLearningAssetsController,LearningAssetsController,SosReferralsController,TeachingMethodologyController,StudentProgressController,PracticeController,ClassAliveController,AiClassAliveController,ProfeSosController,FlashcardReviewsController],
  providers:[{
+  provide:FlashcardReviews,
+  useFactory:()=>new FlashcardReviews(new PrismaFlashcardReviews(),new PrismaMembershipAdapter()),
+ },{
   provide:SuggestLearningAssetUseCase,
   useFactory:()=>new SuggestLearningAssetUseCase(
    new PrismaAiLearningAssetsRepository(),new PrismaMembershipAdapter(),new OpenAiLearningAssetAdapter(),
