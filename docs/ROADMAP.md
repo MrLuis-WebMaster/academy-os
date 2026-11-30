@@ -266,3 +266,8 @@ Cumplir [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Nunca considerar CI verde 
 
 ## Hito 38 — supervisión de correos
 - Panel OWNER/ADMIN con métricas de siete días, historial paginado de treinta días y filtros; sin exposición de datos de destinatarios. Reutiliza cola existente. Pruebas incluidas, CI pendiente. Ver [EMAIL_OPERATIONS.md](EMAIL_OPERATIONS.md).
+
+
+## Hito 39 — seguimiento de entrega firmado
+- Webhook Resend opt-in con firma y timestamp, proyección mínima durable e idempotente, correlación por ID del proveedor y estado de entrega separado del estado de cola en el panel. Migración zj_email_provider_feedback.
+- Tres pruebas aisladas de firma, privacidad y prioridad ejecutadas; PostgreSQL/CI y proveedor real pendientes. Sin supresión local ni envíos reales. Ver [EMAIL_OPERATIONS.md](EMAIL_OPERATIONS.md).
