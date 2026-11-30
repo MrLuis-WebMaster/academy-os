@@ -121,6 +121,12 @@ export function validateStagingConfig(env) {
     if(!/^re_[A-Za-z0-9_-]+$/.test(env.RESEND_API_KEY||''))errors.push('RESEND_API_KEY: required for email worker');
     if(!env.ACADEMY_EMAIL_FROM?.trim()||/[\r\n]/.test(env.ACADEMY_EMAIL_FROM)||env.ACADEMY_EMAIL_FROM.length>254)errors.push('ACADEMY_EMAIL_FROM: verified sender required');
   }
+  if(env.ACADEMY_EMAIL_FEEDBACK_ENABLED&&!['true','false'].includes(env.ACADEMY_EMAIL_FEEDBACK_ENABLED))errors.push('ACADEMY_EMAIL_FEEDBACK_ENABLED: must be true or false');
+  if(env.ACADEMY_EMAIL_FEEDBACK_ENABLED==='true'){
+    const secret=env.RESEND_WEBHOOK_SECRET||'';
+    const encoded=secret.slice(6),decoded=Buffer.from(encoded,'base64');
+    if(!/^whsec_[A-Za-z0-9+/]+={0,2}$/.test(secret)||decoded.length<24||decoded.toString('base64').replace(/=+$/,'')!==encoded.replace(/=+$/,''))errors.push('RESEND_WEBHOOK_SECRET: valid signing secret required');
+  }
   return errors;
 }
 
