@@ -6,6 +6,7 @@ import SaasBillingPanel from './SaasBillingPanel.vue';
 import SaasPlanPanel from './SaasPlanPanel.vue';
 import WompiMerchantPanel from './WompiMerchantPanel.vue';
 import PaymentCasesManager from './PaymentCasesManager.vue';
+import EmailOperationsPanel from './EmailOperationsPanel.vue';
 import PaymentEventInbox from './PaymentEventInbox.vue';
 import PackageOrdersManager from './PackageOrdersManager.vue';
 import PrivateMaterialsManager from './PrivateMaterialsManager.vue';
@@ -374,6 +375,7 @@ const input='mt-2 w-full rounded-xl border border-outline bg-surface p-3 text-sm
     <SaasPlanPanel v-if="status==='ready' && ['OWNER','ADMIN'].includes(role)" :workspace-id="workspace.id" :key="workspace.id+':'+billingRefresh" />
     <SaasBillingPanel v-if="status==='ready' && ['OWNER','ADMIN'].includes(role)" :workspace-id="workspace.id" :can-request="role==='OWNER'" @updated="billingRefresh++" />
     <WompiMerchantPanel v-if="status==='ready' && role==='OWNER'" :workspace-id="workspace.id" />
+    <EmailOperationsPanel v-if="status==='ready' && ['OWNER','ADMIN'].includes(role)" :workspace-id="workspace.id" />
     <PaymentEventInbox v-if="status==='ready' && ['OWNER','ADMIN'].includes(role)" :workspace-id="workspace.id" />
     <PaymentCasesManager v-if="status==='ready' && ['OWNER','ADMIN'].includes(role)" :workspace-id="workspace.id" />
     <PackageOrdersManager v-if="status==='ready' && ['OWNER','ADMIN'].includes(role)" :workspace-id="workspace.id" />
