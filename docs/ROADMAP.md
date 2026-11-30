@@ -271,3 +271,8 @@ Cumplir [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Nunca considerar CI verde 
 ## Hito 39 — seguimiento de entrega firmado
 - Webhook Resend opt-in con firma y timestamp, proyección mínima durable e idempotente, correlación por ID del proveedor y estado de entrega separado del estado de cola en el panel. Migración zj_email_provider_feedback.
 - Tres pruebas aisladas de firma, privacidad y prioridad ejecutadas; PostgreSQL/CI y proveedor real pendientes. Sin supresión local ni envíos reales. Ver [EMAIL_OPERATIONS.md](EMAIL_OPERATIONS.md).
+
+## Hito 40 — supresión de destinatarios
+- Huella HMAC-SHA256 de la dirección normalizada ligada al envío antes de contactar al proveedor. Bloqueo persistente de direcciones con feedback correlacionado BOUNCED/COMPLAINED/SUPPRESSED, independiente de academia. Lock por ID de proveedor y correlación tanto al recibir feedback como al confirmar envío, incluso si el evento llegó antes. Reintentos no cambian la dirección ligada.
+- Migración zk_email_suppression. Requiere ACADEMY_EMAIL_SUPPRESSION_KEY estable, separada, de 32 bytes hex en worker; no se almacena correo adicional ni se expone huella en API. Historial anterior sin huella no se reconstruye con la dirección actual. No hay reactivación por administrador de academia; recuperación/rotación requiere proceso de soporte verificado. Envíos ya en vuelo no pueden detenerse. La supresión no se elimina en cascada; definir política de retención y derechos de datos antes de producción.
+- Pruebas añadidas de correlación y bloqueo; CI y PostgreSQL pendientes. Flag de correo apagado, sin envíos reales.
