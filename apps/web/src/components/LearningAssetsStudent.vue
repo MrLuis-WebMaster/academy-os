@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import {onMounted,onUnmounted,ref,watch} from 'vue';
+import {computed,nextTick,onMounted,onUnmounted,ref,watch} from 'vue';
 import {BookOpenCheck,ChevronLeft,ChevronRight,Layers3,RotateCcw,CheckCircle2} from 'lucide-vue-next';
 import {UiAlert,UiButton,UiCard} from '@academy-os/ui';
 import {apiJson,workspacePath} from '../shared/api-client';
+import {studyOverview} from '../shared/flashcard-study';
 type Card={front:string;back:string};
 type Flash={cards:Card[]};
 type Micro={summary:string;steps:Array<{heading:string;body:string}>;reviewPrompt?:string};
@@ -20,6 +21,16 @@ const keys=new Map<string,string>();
 let timer:ReturnType<typeof setInterval>|undefined;
 let loadVersion=0;
 function cards(item:Asset){return (item.content as Flash).cards;}
+const study=computed(()=>studyOverview(assets.value.filter(a=>a.kind==='FLASHCARDS').map(a=>({id:a.id,cardCount:cards(a).length})),reviews.value,clock.value));
+const deckElements=new Map<string,HTMLElement>();
+function bindDeck(id:string,el:unknown){if(el instanceof HTMLElement)deckElements.set(id,el);else deckElements.delete(id);}
+async function startStudy(){
+ const target=study.value.firstDue;if(!target||!reviewReady.value||saving.value)return;
+ positions.value[target.assetId]=target.cardIndex;flips.value[target.assetId]=false;
+ await nextTick();
+ const deck=deckElements.get(target.assetId);
+ deck?.scrollIntoView({block:'nearest'});deck?.querySelector<HTMLButtonElement>('[data-study-card]')?.focus({preventScroll:true});
+}
 function micro(item:Asset){return item.content as Micro;}
 function position(item:Asset){return positions.value[item.id]??0;}
 function ratingKey(item:Asset){return item.id+':'+position(item);}
@@ -74,7 +85,7 @@ async function load(){
  }finally{if(n===loadVersion)loading.value=false;}
 }
 watch(()=>props.workspaceId,()=>{
- ++loadVersion;positions.value={};flips.value={};reviews.value={};reviewReady.value=false;void load();
+ ++loadVersion;deckElements.clear();positions.value={};flips.value={};reviews.value={};reviewReady.value=false;void load();
 });
 onMounted(()=>{void load();timer=setInterval(()=>{clock.value=Date.now();},30000);});
 onUnmounted(()=>{if(timer)clearInterval(timer);});
@@ -89,8 +100,17 @@ onUnmounted(()=>{if(timer)clearInterval(timer);});
   <p v-if="loading" class="text-xs text-muted">Cargando el material de repaso…</p>
   <UiAlert v-else-if="error" tone="warning">{{error}}</UiAlert>
   <p v-else-if="!assets.length" class="text-sm text-muted">Tus docentes todavía no han publicado tarjetas o microlecciones.</p>
-  <div v-else class="grid gap-5 lg:grid-cols-2">
-   <article v-for="asset in assets" :key="asset.id" class="min-w-0 rounded-2xl border border-outline p-4">
+  <section v-if="reviewReady&&!loading&&!error&&study.total" class="mb-4 space-y-3 rounded-2xl border border-outline bg-surface-muted p-4">
+   <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-base font-extrabold">Tu repaso de hoy</h3><p class="text-xs text-muted">Incluye los mazos publicados que se muestran en esta página.</p></div>
+   <UiButton :disabled="saving||!study.due" @click="startStudy">{{study.due?'Empezar repaso':'Estás al día'}}</UiButton></div>
+   <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div v-for="metric in [{label:'Pendientes ahora',value:study.due},{label:'Nuevas',value:study.newCards},{label:'Ya repasadas',value:study.reviewed},{label:'Programadas',value:study.scheduled}]" :key="metric.label" class="rounded-xl border border-outline bg-surface p-3"><p class="text-xs text-muted">{{metric.label}}</p><p class="text-xl font-extrabold">{{metric.value}}</p></div>
+   </div>
+   <p v-if="study.nextAt!==null" class="text-xs text-muted">Siguiente vencimiento programado: {{new Date(study.nextAt).toLocaleString('es-CO')}}.</p>
+   <p class="text-xs text-muted">Se priorizan las tarjetas vencidas antes de las nuevas. Es un indicador de repaso personal, no una calificación.</p>
+  </section>
+  <div v-if="!loading&&!error&&assets.length" class="grid gap-5 lg:grid-cols-2">
+   <article v-for="asset in assets" :key="asset.id" :ref="el=>bindDeck(asset.id,el)" class="min-w-0 rounded-2xl border border-outline p-4">
     <div class="flex items-start justify-between gap-2">
      <div>
       <p class="text-xs font-extrabold uppercase tracking-wider text-brand">{{asset.kind==='FLASHCARDS'?'Tarjetas de estudio':'Microlección'}}</p>
@@ -104,7 +124,7 @@ onUnmounted(()=>{if(timer)clearInterval(timer);});
       <span>Tarjeta {{position(asset)+1}} de {{cards(asset).length}}</span>
       <span>{{countKnown(asset)}} recordadas · {{reviewReady?dueCount(asset):'—'}} pendientes</span>
      </div>
-     <button type="button" :aria-pressed="Boolean(flips[asset.id])"
+     <button type="button" data-study-card :aria-pressed="Boolean(flips[asset.id])"
       aria-label="Girar tarjeta para ver la respuesta"
       class="mt-3 flex min-h-48 w-full flex-col items-center justify-center rounded-2xl border-2 border-brand/30 bg-brand-soft p-5 text-center transition hover:border-brand"
       @click="flips[asset.id]=!flips[asset.id]">
