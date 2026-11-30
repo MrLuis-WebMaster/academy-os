@@ -113,6 +113,7 @@ model User {
   issuedPackageEntitlements ClassPackageEntitlement[] @relation("PackageIssuer")
   revokedPackageEntitlements ClassPackageEntitlement[] @relation("PackageRevoker")
   createdLearningAssets LearningAsset[]
+  flashcardReviews FlashcardReview[]
   connections ExternalConnection[]
   packageOrders PackageOrder[] @relation("PackageOrderStudent")
   reviewedPackageOrders PackageOrder[] @relation("PackageOrderReviewer")
@@ -864,6 +865,7 @@ model LearningAsset {
  updatedAt DateTime @updatedAt
  reflection ClassReflection @relation(fields:[reflectionId],references:[id],onDelete:Cascade)
  author User @relation(fields:[createdByUserId],references:[id])
+ reviews FlashcardReview[]
  @@index([reflectionId,publishedAt])
 }
 
@@ -1109,4 +1111,20 @@ model EmailProviderFeedback {
 model EmailSuppression {
  recipientFingerprint String @id
  createdAt DateTime @default(now())
+}
+
+model FlashcardReview {
+ assetId String
+ userId String
+ cardIndex Int
+ stage Int
+ dueAt DateTime
+ reviewedAt DateTime
+ revision Int
+ lastRequestId String
+ lastRating String
+ asset LearningAsset @relation(fields:[assetId],references:[id],onDelete:Cascade)
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ @@id([assetId,userId,cardIndex])
+ @@index([userId,dueAt])
 }
