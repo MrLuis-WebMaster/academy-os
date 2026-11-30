@@ -8,7 +8,21 @@ const job=new DeliverEmailNotices(new PrismaEmailNoticeQueue(),new ResendEmailPr
 let running=false,stopping=false;
 async function tick(){
  if(running||stopping)return;running=true;
- try{console.info('Email notice scan',await job.execute());}
+ try{
+  const summary=await job.execute();
+  // Drop old uncorrelated metadata (e.g. other applications sharing a provider).
+  // Preserve correlated records until an explicit retention policy is defined.
+  const cutoff=new Date(Date.now()-7*86400000);
+  const pruned=await prisma.$executeRaw`
+   DELETE FROM "EmailProviderFeedback" f USING (
+    SELECT p."providerId",p.kind FROM "EmailProviderFeedback" p
+    WHERE p."receivedAt"<${cutoff}
+    AND NOT EXISTS (SELECT 1 FROM "EmailNoticeDelivery" d WHERE d."providerId"=p."providerId")
+    ORDER BY p."receivedAt" LIMIT 500
+   ) old WHERE f."providerId"=old."providerId" AND f.kind=old.kind
+  `;
+  console.info('Email notice scan',{...summary,pruned});
+ }
  finally{running=false;}
 }
 if(process.argv.includes('--once')){
