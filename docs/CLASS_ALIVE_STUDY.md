@@ -36,3 +36,9 @@ Las microlecciones muestran una explicación y pasos breves, con una pregunta de
 - Material interactivo de speaking, pronunciación, simulacros, música y portafolios visuales.
 - Progreso persistente de repaso espaciado, si se implementa con consentimiento, sin mezclarlo con competencias certificadas.
 - Tests E2E de publicación, cambio de academia, PWA, IA real y límites de tamaño por proveedor.
+
+## Hito 41 — repetición espaciada de Clase Viva
+- FlashcardReview persistente por alumno, recurso y tarjeta, con índice de vencimiento, revisión optimista, clave de último intento e intervalo de repaso. Migración zl_flashcard_reviews.
+- Tarjetas recordadas: intervalos de 1, 3, 7, 14, 30 y 60 días; tarjeta por repasar: 10 minutos y reinicio del intervalo. Solo se registra cuando vence; reintentos iguales no duplican avance. Es autoevaluación privada, no calificación ni evidencia de dominio.
+- API student con permisos reevaluados y matrícula/curso/recurso publicado dentro del scope. El Aula Digital muestra progreso persistente, próximas tarjetas y fechas, y permite revisar libremente sin modificar intervalos no vencidos. Catálogo limitado a los últimos 100 recursos publicados, hasta 30 tarjetas por recurso. No se almacenan conversaciones, textos adicionales ni grabaciones.
+- Pruebas de dominio y PostgreSQL añadidas; compilación y pruebas completas pendientes. Pendientes evaluación pedagógica, gestión de repaso de todo el historial, métricas y revisión de accesibilidad.
