@@ -128,6 +128,7 @@ export function validateStagingConfig(env) {
     const encoded=secret.slice(6),decoded=Buffer.from(encoded,'base64');
     if(!/^whsec_[A-Za-z0-9+/]+={0,2}$/.test(secret)||decoded.length<24||decoded.toString('base64').replace(/=+$/,'')!==encoded.replace(/=+$/,''))errors.push('RESEND_WEBHOOK_SECRET: valid signing secret required');
   }
+  if(env.ACADEMY_WOMPI_ENABLED==='true'&&env.ACADEMY_WOMPI_ENVIRONMENT==='prod'&&(env.ACADEMY_PAYMENT_INBOX_ENABLED!=='true'||env.ACADEMY_PAYMENT_RECONCILIATION_ENABLED!=='true'))errors.push('Live Wompi requires signed event inbox and reconciliation worker');
   return errors;
 }
 
