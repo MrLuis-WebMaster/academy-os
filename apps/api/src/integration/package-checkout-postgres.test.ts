@@ -49,6 +49,12 @@ test('PostgreSQL: sandbox cannot issue credits; verified live fixture issues onc
   const record=await checkout.create(w.id,student.id,liveOrder.id,live,'AO-'+randomUUID(),new Date(Date.now()+1800000));
   const payment:VerifiedTransaction={...testPayment,id:'live-'+nonce,reference:record.reference};
   assert.equal((await checkout.apply({...live,workspaceId:other.id},payment)).handled,false);
+  await assert.rejects(()=>checkout.apply(live,payment),CheckoutUnavailable);
+  assert.equal((await prisma.packageCheckout.findUniqueOrThrow({where:{orderId:liveOrder.id}})).providerTransactionId,null);
+  const evidence={workspaceId:w.id,environment:'prod',merchantKeyHash:live.merchantKeyHash,transactionId:payment.id,amountInCents:BigInt(payment.amountInCents),eventKey:'signed-'+nonce,signedStatus:'APPROVED'};
+  await prisma.paymentEventInbox.create({data:{...evidence,merchantKeyHash:'wrong-merchant'}});
+  await assert.rejects(()=>checkout.apply(live,payment),CheckoutUnavailable);
+  await prisma.paymentEventInbox.create({data:evidence});
   const results=await Promise.all([checkout.apply(live,payment),checkout.apply(live,payment)]);
   assert.ok(results.every(x=>x.resolution==='FULFILLED'));
   assert.equal(await prisma.classPackageEntitlement.count({where:{workspaceId:w.id}}),1);
