@@ -12,7 +12,7 @@ async function bootstrap(): Promise<void> {
   const server = express();
   // Must be registered before Nest's JSON body parser; preserves OAuth raw body.
   server.all('/api/auth/*splat', toNodeHandler(auth));
-  const app = await NestFactory.create(AppModule, new ExpressAdapter(server));
+  const app = await NestFactory.create(AppModule, new ExpressAdapter(server), { rawBody: true });
   app.setGlobalPrefix('api/v1');
   app.enableCors({ origin: process.env.WEB_ORIGIN || 'http://localhost:5173', credentials: true });
   app.enableShutdownHooks();
