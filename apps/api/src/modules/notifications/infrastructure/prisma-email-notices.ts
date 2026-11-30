@@ -1,3 +1,4 @@
+import {recipientFingerprint,lockEmailProviderId,suppressFromFeedback} from './email-suppression.js';
 import {randomUUID} from 'node:crypto';
 import {prisma} from '../../../lib/prisma.js';
 import type {Prisma} from '../../../generated/prisma/client.js';
@@ -22,6 +23,7 @@ export class PrismaEmailPreferences implements EmailPreferenceRepository{
  }
 }
 export class PrismaEmailNoticeQueue implements EmailNoticeQueue{
+ constructor(private readonly suppressionKey:string){recipientFingerprint(suppressionKey,'validation@example.invalid');}
  async enqueue(now:Date){
   const cutoff=new Date(now.getTime()-EMAIL_MAX_AGE_MS);
   // Notifications are already durable and transactionally created by business flows.
@@ -72,12 +74,20 @@ export class PrismaEmailNoticeQueue implements EmailNoticeQueue{
     if(!await tx.classBooking.findFirst({where:{workspaceId:n.workspaceId,userId:n.userId,sessionId:session.id,status:'BOOKED'},select:{id:true}}))return null;
     if(!await tx.enrollment.findFirst({where:{userId:n.userId,courseId:session.courseId,course:{workspaceId:n.workspaceId}},select:{id:true}}))return null;
    }
-   return n.user.email;
+   const fingerprint=recipientFingerprint(this.suppressionKey,n.user.email);
+   if(delivery.recipientFingerprint&&delivery.recipientFingerprint!==fingerprint)return null;
+   if(await tx.emailSuppression.findUnique({where:{recipientFingerprint:fingerprint},select:{recipientFingerprint:true}}))return null;
+   const bound=await tx.emailNoticeDelivery.updateMany({where:{notificationId:job.notificationId,leaseToken:job.lease,state:'QUEUED',leaseUntil:{gt:new Date()},OR:[{recipientFingerprint:null},{recipientFingerprint:fingerprint}]},data:{recipientFingerprint:fingerprint}});
+   return bound.count===1?n.user.email:null;
   });
  }
  async finish(job:EmailJob,outcome:EmailOutcome,now:Date){
-  await prisma.emailNoticeDelivery.updateMany({where:{notificationId:job.notificationId,leaseToken:job.lease,state:'QUEUED'},data:{
-   ...outcome,attempts:{increment:1},leaseToken:null,leaseUntil:null,nextAttemptAt:new Date(now.getTime()+emailRetryDelay(job.attempts)),finishedAt:outcome.state==='QUEUED'?null:now,
-  }});
+  await prisma.$transaction(async tx=>{
+   if(outcome.providerId)await lockEmailProviderId(tx,outcome.providerId);
+   const updated=await tx.emailNoticeDelivery.updateMany({where:{notificationId:job.notificationId,leaseToken:job.lease,state:'QUEUED'},data:{
+    ...outcome,attempts:{increment:1},leaseToken:null,leaseUntil:null,nextAttemptAt:new Date(now.getTime()+emailRetryDelay(job.attempts)),finishedAt:outcome.state==='QUEUED'?null:now,
+   }});
+   if(updated.count&&outcome.state==='SENT'&&outcome.providerId)await suppressFromFeedback(tx,outcome.providerId);
+  });
  }
 }
