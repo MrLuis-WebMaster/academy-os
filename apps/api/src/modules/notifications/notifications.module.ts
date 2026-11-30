@@ -1,4 +1,8 @@
 import {Module} from '@nestjs/common';
+import {ResendFeedbackController} from './presentation/resend-feedback.controller.js';
+import {ReceiveEmailFeedback} from './application/email-feedback.js';
+import {PrismaEmailFeedback} from './infrastructure/prisma-email-feedback.js';
+import {ResendFeedbackVerifier} from './infrastructure/resend-feedback-verifier.js';
 import {EmailOperationsController} from './presentation/email-operations.controller.js';
 import {EmailOperations} from './application/email-operations.js';
 import {PrismaEmailOperations} from './infrastructure/prisma-email-operations.js';
@@ -14,8 +18,11 @@ import {PrismaNotificationMailbox} from './infrastructure/prisma-notification-ma
 import {NotificationsController} from './presentation/notifications.controller.js';
 
 @Module({
- controllers:[NotificationsController,ReminderPreferencesController,EmailNoticeController,EmailOperationsController],
+ controllers:[NotificationsController,ReminderPreferencesController,EmailNoticeController,EmailOperationsController,ResendFeedbackController],
  providers:[{
+  provide:ReceiveEmailFeedback,
+  useFactory:()=>new ReceiveEmailFeedback(new PrismaEmailFeedback(),process.env.ACADEMY_EMAIL_FEEDBACK_ENABLED==='true'?new ResendFeedbackVerifier(process.env.RESEND_WEBHOOK_SECRET||''):{verify:()=>{throw new Error('Feedback disabled');}}),
+ },{
   provide:EmailOperations,
   useFactory:()=>new EmailOperations(new PrismaEmailOperations(),new PrismaMembershipAdapter()),
  },{
