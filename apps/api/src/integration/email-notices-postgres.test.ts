@@ -10,7 +10,7 @@ test('PostgreSQL: opt-in excludes older notices, leases deduplicate, and revocat
  try{
   const w=await prisma.workspace.create({data:{name:'Email A',slug:'email-a-'+suffix,type:'ACADEMY',members:{create:{userId:user.id,role:'STUDENT'}}}});ids.push(w.id);
   const b=await prisma.workspace.create({data:{name:'Email B',slug:'email-b-'+suffix,type:'ACADEMY',members:{create:{userId:user.id,role:'STUDENT'}}}});ids.push(b.id);
-  const prefs=new PrismaEmailPreferences(),queue=new PrismaEmailNoticeQueue();
+  const prefs=new PrismaEmailPreferences(),queue=new PrismaEmailNoticeQueue('42'.repeat(32));
   assert.equal((await prefs.read(w.id,user.id)).enabled,false);
   const create=(workspaceId:string,eventKey:string,kind:string,createdAt:Date)=>prisma.notification.create({data:{workspaceId,userId:user.id,eventKey,kind,title:'Private title',body:'Private body',createdAt}});
   const old=await create(w.id,'old','BOOKING_CONFIRMED',new Date(Date.now()-60000));
