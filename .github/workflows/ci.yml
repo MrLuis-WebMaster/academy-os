@@ -46,6 +46,7 @@ jobs:
       - run: pnpm staging:check:test
       - run: pnpm commerce:csv:test
       - run: node --test scripts/flashcard-study.test.mjs
+      - run: node --test scripts/drive-picker.test.mjs
       - run: pnpm arch:check
       - run: pnpm typecheck
       - run: pnpm test
