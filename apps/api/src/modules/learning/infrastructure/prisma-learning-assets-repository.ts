@@ -134,7 +134,7 @@ export class PrismaLearningAssetsRepository implements LearningAssetsRepository{
      workspaceId,course:{workspaceId,enrollments:{some:{userId:actorId}}},
     }},
    },
-   select:fields,orderBy:{publishedAt:'desc'},take:100,
+   select:fields,orderBy:[{publishedAt:'desc'},{id:'desc'}],take:100,
   });
   return rows.map(view);
  }
