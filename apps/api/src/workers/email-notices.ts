@@ -4,7 +4,7 @@ import {DeliverEmailNotices} from '../modules/notifications/application/email-no
 import {PrismaEmailNoticeQueue} from '../modules/notifications/infrastructure/prisma-email-notices.js';
 import {ResendEmailProvider} from '../modules/notifications/infrastructure/resend-email-provider.js';
 if(process.env.ACADEMY_EMAIL_NOTICES_ENABLED!=='true')throw new Error('Email delivery disabled');
-const job=new DeliverEmailNotices(new PrismaEmailNoticeQueue(),new ResendEmailProvider(process.env.RESEND_API_KEY||'',process.env.ACADEMY_EMAIL_FROM||'',process.env.WEB_ORIGIN||''));
+const job=new DeliverEmailNotices(new PrismaEmailNoticeQueue(process.env.ACADEMY_EMAIL_SUPPRESSION_KEY||''),new ResendEmailProvider(process.env.RESEND_API_KEY||'',process.env.ACADEMY_EMAIL_FROM||'',process.env.WEB_ORIGIN||''));
 let running=false,stopping=false;
 async function tick(){
  if(running||stopping)return;running=true;
