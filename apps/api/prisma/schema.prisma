@@ -1094,4 +1094,13 @@ model EmailNoticeDelivery {
  finishedAt DateTime?
  notification Notification @relation(fields:[notificationId],references:[id],onDelete:Cascade)
  @@index([state,nextAttemptAt])
+ @@index([providerId])
+}
+
+model EmailProviderFeedback {
+ providerId String
+ kind String
+ receivedAt DateTime @default(now())
+ @@id([providerId,kind])
+ @@index([receivedAt])
 }
