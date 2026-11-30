@@ -118,6 +118,7 @@ export function validateStagingConfig(env) {
   }
   if (env.ACADEMY_EMAIL_NOTICES_ENABLED && !['true','false'].includes(env.ACADEMY_EMAIL_NOTICES_ENABLED)) errors.push('ACADEMY_EMAIL_NOTICES_ENABLED: must be true or false');
   if (env.ACADEMY_EMAIL_NOTICES_ENABLED==='true') {
+    if(!/^[a-fA-F0-9]{64}$/.test(env.ACADEMY_EMAIL_SUPPRESSION_KEY||'')||/^0{64}$/.test(env.ACADEMY_EMAIL_SUPPRESSION_KEY||''))errors.push('ACADEMY_EMAIL_SUPPRESSION_KEY: stable 32-byte hex key required');
     if(!/^re_[A-Za-z0-9_-]+$/.test(env.RESEND_API_KEY||''))errors.push('RESEND_API_KEY: required for email worker');
     if(!env.ACADEMY_EMAIL_FROM?.trim()||/[\r\n]/.test(env.ACADEMY_EMAIL_FROM)||env.ACADEMY_EMAIL_FROM.length>254)errors.push('ACADEMY_EMAIL_FROM: verified sender required');
   }
