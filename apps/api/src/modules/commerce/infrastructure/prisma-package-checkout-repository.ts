@@ -51,6 +51,10 @@ export class PrismaPackageCheckoutRepository implements CheckoutRepository{
    const scoped={reference:payment.reference,environment:config.environment,merchantKeyHash:config.merchantKeyHash,order:{workspaceId:config.workspaceId,package:{workspaceId:config.workspaceId}}};
    const candidate=await tx.packageCheckout.findFirst({where:scoped,select:{orderId:true}});
    if(!candidate)return {handled:false,resolution:'UNKNOWN_REFERENCE'};
+   // A transaction lookup is not sufficient proof of merchant ownership in production.
+   // Require persisted signed evidence scoped to the same merchant, environment and amount.
+   if(config.environment==='prod'&&!await tx.paymentEventInbox.findFirst({where:{workspaceId:config.workspaceId,environment:'prod',merchantKeyHash:config.merchantKeyHash,transactionId:payment.id,amountInCents:BigInt(payment.amountInCents)},select:{id:true}}))throw new CheckoutUnavailable('Awaiting signed merchant event');
+   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'academy-os:wompi-transaction:'+payment.id}))::text`;
    await lock(tx,candidate.orderId);
    const row=await tx.packageCheckout.findFirst({where:scoped,include:{order:true}});
    if(!row)return {handled:false,resolution:'UNKNOWN_REFERENCE'};
