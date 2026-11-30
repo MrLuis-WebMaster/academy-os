@@ -14,7 +14,7 @@ test('PostgreSQL: review schedule is private, due-bound and retry safe',async()=
   const course=await prisma.course.create({data:{workspaceId:w.id,title:'Course'}});
   await prisma.enrollment.create({data:{courseId:course.id,userId:student.id}});
   const session=await prisma.classSession.create({data:{workspaceId:w.id,courseId:course.id,title:'Lesson',mode:'ONLINE',status:'COMPLETED',startsAt:new Date(Date.now()-7200000),endsAt:new Date(Date.now()-3600000),timezone:'America/Bogota'}});
-  const reflection=await prisma.classReflection.create({data:{sessionId:session.id,authorUserId:owner.id,notes:'Approved teaching notes',status:'PUBLISHED'}});
+  const reflection=await prisma.classReflection.create({data:{sessionId:session.id,notes:'Approved teaching notes',status:'PUBLISHED'}});
   const asset=await prisma.learningAsset.create({data:{reflectionId:reflection.id,createdByUserId:owner.id,kind:'FLASHCARDS',title:'Cards',content:{cards:[{front:'Question one',back:'Answer one'},{front:'Question two',back:'Answer two'}]},publishedAt:new Date()}});
   const repo=new PrismaFlashcardReviews(),input={cardIndex:0,rating:'known' as const,expectedRevision:0,requestId:randomUUID()};
   await assert.rejects(()=>repo.record(w.id,other.id,asset.id,input),ReviewDenied);
