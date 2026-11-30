@@ -263,3 +263,6 @@ Cumplir [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Nunca considerar CI verde 
 ## Hito 37 — correo transaccional opt-in
 - Cola durable derivada de avisos internos, preferencias por alumno/academia, revalidación antes de envío, deduplicación, leases y reintentos; adaptador Resend y panel de preferencias. Migración zi_email_notice_delivery y perfil Compose email-notices.
 - Mensajes genéricos sin detalles académicos sensibles; flag apagado por defecto. Pruebas añadidas, CI y proveedor real sin confirmar. Pendientes rebotes/quejas, supervisión, límites, comunicación docente, push/WhatsApp. Ver [REMINDER_DELIVERY.md](REMINDER_DELIVERY.md).
+
+## Hito 38 — supervisión de correos
+- Panel OWNER/ADMIN con métricas de siete días, historial paginado de treinta días y filtros; sin exposición de datos de destinatarios. Reutiliza cola existente. Pruebas incluidas, CI pendiente. Ver [EMAIL_OPERATIONS.md](EMAIL_OPERATIONS.md).
