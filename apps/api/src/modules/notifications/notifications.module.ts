@@ -1,4 +1,7 @@
 import {Module} from '@nestjs/common';
+import {EmailOperationsController} from './presentation/email-operations.controller.js';
+import {EmailOperations} from './application/email-operations.js';
+import {PrismaEmailOperations} from './infrastructure/prisma-email-operations.js';
 import {EmailNoticeController} from './presentation/email-notice.controller.js';
 import {EmailNoticePreferences} from './application/email-notice-use-cases.js';
 import {PrismaEmailPreferences} from './infrastructure/prisma-email-notices.js';
@@ -11,8 +14,11 @@ import {PrismaNotificationMailbox} from './infrastructure/prisma-notification-ma
 import {NotificationsController} from './presentation/notifications.controller.js';
 
 @Module({
- controllers:[NotificationsController,ReminderPreferencesController,EmailNoticeController],
+ controllers:[NotificationsController,ReminderPreferencesController,EmailNoticeController,EmailOperationsController],
  providers:[{
+  provide:EmailOperations,
+  useFactory:()=>new EmailOperations(new PrismaEmailOperations(),new PrismaMembershipAdapter()),
+ },{
   provide:EmailNoticePreferences,
   useFactory:()=>new EmailNoticePreferences(new PrismaEmailPreferences(),new PrismaMembershipAdapter(),process.env.ACADEMY_EMAIL_NOTICES_ENABLED==='true'),
  },{
