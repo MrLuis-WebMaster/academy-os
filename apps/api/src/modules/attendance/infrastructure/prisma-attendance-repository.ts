@@ -5,13 +5,14 @@ import {ensureMayMarkAttendance} from '../domain/attendance-policy.js';
 import {
   ActiveAttendanceBookingNotFound,AttendanceAccessDenied,AttendanceChangedConflict,
 } from '../application/attendance-use-cases.js';
+import {coversSession,taughtBy} from '../../../shared/taught-by.js';
 
 export class PrismaAttendanceRepository implements AttendanceRepository {
   async listStaff(workspaceId:string,actorId:string,isManager:boolean) {
     return prisma.classBooking.findMany({
       where:{
         workspaceId,status:'BOOKED',
-        ...(!isManager?{session:{workspaceId,teacher:{userId:actorId}}}:{}),
+        ...(!isManager?{session:{workspaceId,...taughtBy(workspaceId,actorId)}}:{}),
       },
       select:{
         id:true,sessionId:true,attendance:true,bookedAt:true,
@@ -50,7 +51,9 @@ export class PrismaAttendanceRepository implements AttendanceRepository {
       if(!membership.length)throw new AttendanceAccessDenied();
       if(!booking||booking.session.workspaceId!==workspaceId)throw new ActiveAttendanceBookingNotFound();
       const isManager=membership.some(member=>member.role==='OWNER'||member.role==='ADMIN');
-      ensureMayMarkAttendance(booking.session.status,booking.session.teacher?.userId??null,actorId,isManager);
+      const covering=!isManager&&booking.session.teacher?.userId!==actorId
+        &&await coversSession(tx,workspaceId,actorId,booking.session.id);
+      ensureMayMarkAttendance(booking.session.status,booking.session.teacher?.userId??null,actorId,isManager,covering);
 
       const updated=await tx.classBooking.updateMany({
         where:{

@@ -292,3 +292,13 @@ pnpm typecheck && pnpm test && pnpm build
 ## Hito 43 — importación de materiales desde Google Drive
 - Selector oficial con autorización drive.file bajo acción explícita, descarga limitada en navegador y guardado como borrador mediante la carga privada existente. PDF/PNG/JPEG hasta 5 MiB; permisos, cuotas y publicación existentes. No se guarda token ni se comparte Drive públicamente. Copia estática, no sincronización ni documentos nativos.
 - Flag desactivado por defecto, configuración pública restringida y preflight; pruebas simuladas incorporadas a CI, ejecución integral y proveedor real pendientes. Ver [GOOGLE_DRIVE_PICKER.md](GOOGLE_DRIVE_PICKER.md).
+
+## Hito 44 — resúmenes breves de clase
+- El docente escribe un resumen corto por clase o pide un borrador al proveedor de IA ya existente. El borrador no se publica solo. Publicar exige notas de Clase Viva ya publicadas y queda bloqueado si el resumen ya se publicó.
+- Los alumnos matriculados lo ven en el Aula Digital, separado de las notas completas. No modifica competencias, metas ni intentos. La propuesta de IA comparte la cuota diaria y el consentimiento por acción; sin `ACADEMY_AI_ENABLED` y clave no se genera nada.
+- Migración `zm_class_summaries`. Pruebas de dominio sin base de datos y prueba PostgreSQL de aislamiento, matrícula y publicación. Pendiente validar proveedor real y revisión pedagógica del texto.
+
+## Hito 45 — suplencias
+- Un gestor asigna un docente suplente a una clase confirmada futura. La serie y el docente titular no cambian. El suplente enseña esa sesión: agenda, asistencia, notas, prácticas y materiales. No cancela la clase.
+- Se rechaza si el suplente ya tiene clase, otra suplencia o una ausencia en ese horario, o si es el mismo docente. El motivo no viaja en el aviso ni por correo. Migración `zn_session_covers`.
+- Al retirar la suplencia se recupera el acceso del titular y el suplente deja de ver la clase. Pendiente probarlo con una academia real.

@@ -32,7 +32,7 @@ Cada marca `[x]` indica funcionalidad codificada en el repo, **no un lanzamiento
 - [x] Clase Viva: observaciones y publicación de notas bajo supervisión humana.
 - [x] Prácticas redactadas por profesores, corrección automática y hasta tres intentos.
 - [x] Pasaporte inicial con resultados de prácticas y competencias basadas únicamente en evidencias revisadas por docentes, además de metas con estados auditables.
-- [~] Generación de **prácticas** con OpenAI Responses API, opt-in y revisión/edición docente, diez usos diarios compartidos por academia; pendiente validar con API key real. Resúmenes generados automáticamente aún no implementados.
+- [~] Generación de **prácticas** con OpenAI Responses API, opt-in y revisión/edición docente, diez usos diarios compartidos por academia; pendiente validar con API key real. Los resúmenes breves de clase se guardan como borrador (manual o propuesto por el mismo proveedor) y solo el docente los publica.
 - [~] Profe SOS con acceso limitado a **notas publicadas** de cursos inscritos, referencias a las clases y derivación al profesor; pendiente probar API externa y añadir otros materiales autorizados.
 - [x] Exportación privada de calendario `.ics` filtrada por rol (importación manual, sin OAuth).
 - [ ] OAuth Meet/Calendar, Zoom y Google Drive con lifecycle, revocación y tests.
@@ -43,7 +43,7 @@ Cada marca `[x]` indica funcionalidad codificada en el repo, **no un lanzamiento
 ## Etapa 3 — academia y white-label avanzados
 - [~] Roles GUARDIAN, invitaciones, aprobación manual de vínculo y portal familiar de consulta restringida. Faltan verificación legal/identidad por proveedor, consentimiento de menores, retención, auditoría externa y validación E2E.
 - [~] Series semanales de clases, todas o ninguna, con validación DST y conflictos; cancelación masiva de futuras sesiones con avisos in-app, sin alterar clases anteriores. Edición masiva de futuras sesiones y reservas recurrentes de alumnos implementadas.
-- [~] Sedes y aulas con exclusión de horarios y capacidad; faltan docentes sustitutos y recursos complementarios.
+- [~] Sedes y aulas con exclusión de horarios y capacidad. La suplencia de una clase individual ya está codificada; faltan recursos complementarios.
 - [~] Color de marca y logo HTTPS para la academia/catálogo público; faltan dominios personalizados con validación DNS, multimoneda y planes comerciales.
 - [ ] OneDrive, Dropbox, Outlook/Teams y más conectores.
 - [ ] Instancias dedicadas con activación segura del propietario.
@@ -93,7 +93,7 @@ Cumplir [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Nunca considerar CI verde 
 - [x] Calendario calculado de festivos de Colombia, incluidas Leyes 51/1983 y 2578/2026, opcional por academia y sin cambios retroactivos.
 - [x] Sedes y aulas, aforo y exclusión de horario físico; selección en la gestión de clases y series.
 - [x] Pruebas PostgreSQL y CI de reservas concurrentes, calendario, series y aulas.
-- [ ] Ferias/feriados de otros países y regiones, suplencias, integraciones de proveedores y QA manual.
+- [ ] Ferias/feriados de otros países y regiones, integraciones de proveedores y QA manual. La suplencia de una clase individual está en el hito 45.
 
 ## Hito 14 — Recordatorios internos opt-in (2026-11-23)
 - [x] Preferencias de recordatorio independientes por estudiante y academia, desactivadas por defecto.
@@ -296,3 +296,15 @@ Cumplir [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Nunca considerar CI verde 
 ## Hito 43 — importación de materiales desde Google Drive
 - Selector oficial con autorización drive.file bajo acción explícita, descarga limitada en navegador y guardado como borrador mediante la carga privada existente. PDF/PNG/JPEG hasta 5 MiB; permisos, cuotas y publicación existentes. No se guarda token ni se comparte Drive públicamente. Copia estática, no sincronización ni documentos nativos.
 - Flag desactivado por defecto, configuración pública restringida y preflight; pruebas simuladas incorporadas a CI, ejecución integral y proveedor real pendientes. Ver [GOOGLE_DRIVE_PICKER.md](GOOGLE_DRIVE_PICKER.md).
+
+## Hito 44 — resúmenes breves de clase (2026-12-04)
+- [x] Resumen por clase, distinto de las notas completas: título y texto de 40 a 1500 caracteres, borrador editable y publicación humana.
+- [x] Solo se publica si las notas de esa clase ya están publicadas. Una vez publicado no se sobrescribe. No es calificación ni evidencia del Pasaporte.
+- [x] Alumnos matriculados ven el resumen publicado; docentes no asignados y otras academias no. Propuesta de IA opcional, con consentimiento por acción y la cuota diaria existente, apagada sin proveedor.
+- [ ] Validar el proveedor real, la experiencia en móvil y que el texto publicado no filtre datos personales. No hay publicación automática.
+
+## Hito 45 — suplencias (2026-12-04)
+- [x] Un OWNER/ADMIN asigna un docente del mismo espacio a una clase confirmada que aún no empieza. El docente titular sigue en la clase y en la serie.
+- [x] El suplente no puede chocar con otra clase confirmada, otra suplencia activa ni una ausencia. El motivo queda en la academia. El aviso interno no lo copia y no sale por correo.
+- [x] El suplente ve la clase, toma asistencia y escribe notas, prácticas y materiales de esa sesión. No puede cancelarla.
+- [ ] Retirar la suplencia después de que la clase empezó sigue permitido para corregir un error. Falta validar la experiencia con academias reales.

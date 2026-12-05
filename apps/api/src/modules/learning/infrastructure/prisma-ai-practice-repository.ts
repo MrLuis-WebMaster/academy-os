@@ -6,10 +6,11 @@ import {defaultTeachingMethodology,parseTeachingMethodology} from '../domain/tea
 
 import {lockPlan,limitsFor,quotasEnabled} from '../../saas/infrastructure/plan-policy.js';
 import {utcDayStart,DEFAULT_AI_DAILY_LIMIT} from '../../saas/domain/plan.js';
+import {taughtBy} from '../../../shared/taught-by.js';
 export class PrismaAiPracticeRepository implements AiPracticeRepository {
   async isAssignedTeacher(workspaceId:string,userId:string,sessionId:string){
     return Boolean(await prisma.classSession.findFirst({
-      where:{id:sessionId,workspaceId,teacher:{workspaceId,userId}},select:{id:true},
+      where:{id:sessionId,workspaceId,...taughtBy(workspaceId,userId)},select:{id:true},
     }));
   }
   async getTeacherNotes(workspaceId:string,sessionId:string):Promise<TeacherNoteSnapshot|null>{

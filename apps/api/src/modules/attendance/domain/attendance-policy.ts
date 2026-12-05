@@ -32,7 +32,8 @@ export function ensureMayMarkAttendance(
   assignedTeacherUserId:string|null,
   actorId:string,
   isManager:boolean,
+  isCoveringTeacher=false,
 ):void {
-  if(!isManager&&assignedTeacherUserId!==actorId)throw new AttendanceTeacherMismatch();
+  if(!isManager&&assignedTeacherUserId!==actorId&&!isCoveringTeacher)throw new AttendanceTeacherMismatch();
   if(sessionStatus==='CANCELLED')throw new AttendanceClassCancelled();
 }

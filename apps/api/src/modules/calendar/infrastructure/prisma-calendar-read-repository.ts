@@ -1,5 +1,6 @@
 import {prisma} from '../../../lib/prisma.js';
 import type {CalendarReadRepository,CalendarScope} from '../application/ports.js';
+import {taughtBy} from '../../../shared/taught-by.js';
 
 export class PrismaCalendarReadRepository implements CalendarReadRepository {
  async memberships(workspaceId:string,userId:string){
@@ -16,7 +17,7 @@ export class PrismaCalendarReadRepository implements CalendarReadRepository {
    where:{
     workspaceId,status:{in:['CONFIRMED','CANCELLED']},
     startsAt:{gte:lower,lte:upper},
-    ...(scope==='TEACHER'?{teacher:{workspaceId,userId}}:{}),
+    ...(scope==='TEACHER'?taughtBy(workspaceId,userId):{}),
     ...(scope==='STUDENT'?{bookings:{some:{workspaceId,userId,status:'BOOKED'}}}:{}),
    },
    select:{
