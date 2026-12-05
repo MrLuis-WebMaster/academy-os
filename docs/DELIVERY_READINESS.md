@@ -20,7 +20,7 @@
 - Elegir y conectar pasarela de pagos; firmar webhooks, implementar reembolsos, conciliación e impuestos.
 - Activar y supervisar recordatorios internos en servidor; correo, push o WhatsApp con consentimientos independientes, outbox externo y reintentos.
 - OAuth de Calendar/Meet, Zoom y Drive, revocación, refresco y permisos separados del login.
-- Probar IA con proveedor real y política de minimización de datos; resúmenes IA pendientes.
+- Probar IA con proveedor real y política de minimización de datos. El resumen breve existe como borrador revisable; no se publica solo.
 - Verificación legal y consentimiento de acudientes (el portal familiar y aprobación manual de vínculos ya existen en código), suplencias, feriados internacionales/regionales, dominios personalizados/white-label completo, multimoneda y analítica avanzada.
 
 ## Declaración de alcance

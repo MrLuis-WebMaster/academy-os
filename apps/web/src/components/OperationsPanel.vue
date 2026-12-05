@@ -158,14 +158,16 @@ watch(()=>props.workspace.id,async()=>{
   ++refreshVersion;
   ++materialLoadVersion;
   ++reflectionLoadVersion;
+  ++summaryLoadVersion;
   subjects.value=[];courses.value=[];teachers.value=[];sessions.value=[];members.value=[];
-  materials.value=[];reflections.value=[];
+  materials.value=[];reflections.value=[];summaries.value=[];
   sessionTeacherId.value='';sessionCourseId.value='';courseSubjectId.value='';sessionRoomId.value='';
   enrollmentCourse.value='';enrollmentStudent.value='';materialCourseId.value='';reflectSessionId.value='';
+  summarySessionId.value='';summaryTitle.value='';summaryBody.value='';
   message.value='';error.value='';
-  await refresh();await loadMaterials();await loadReflections();
+  await refresh();await loadMaterials();await loadReflections();await loadSummaries();
 });
-onMounted(async()=>{await refresh();await loadMaterials();await loadReflections();});
+onMounted(async()=>{await refresh();await loadMaterials();await loadReflections();await loadSummaries();});
 async function enroll(){busy.value=true;error.value='';message.value='';try{await request('/enrollments',{method:'POST',body:JSON.stringify({courseId:enrollmentCourse.value,studentUserId:enrollmentStudent.value})});message.value='Alumno inscrito correctamente.';}catch(e){error.value=e instanceof Error?e.message:'No se pudo inscribir';}finally{busy.value=false;}}
 async function cancelSession(session:Lesson){
   if(busy.value||!window.confirm('¿Cancelar esta clase? Se liberará el horario y los alumnos con reserva recibirán un aviso dentro de AcademyOS. No se enviarán correos ni mensajes externos.'))return;
@@ -268,6 +270,63 @@ async function publishReflection(){
   catch(e){error.value=e instanceof Error?e.message:'No se pudo publicar';}
   finally{busy.value=false;}
 }
+type ClassSummaryRow={id:string;sessionId:string;status:'DRAFT'|'REVIEW'|'PUBLISHED';source:'MANUAL'|'AI_DRAFT';title:string;body:string};
+const summaries=ref<ClassSummaryRow[]>([]);
+const summarySessionId=ref(''),summaryTitle=ref(''),summaryBody=ref('');
+let summaryLoadVersion=0;
+function applySummary(){
+  const found=summaries.value.find(item=>item.sessionId===summarySessionId.value);
+  summaryTitle.value=found?.title??'';
+  summaryBody.value=found?.body??'';
+}
+async function loadSummaries(){
+  const version=++summaryLoadVersion;
+  const workspaceId=props.workspace.id;
+  try{
+    const rows=await apiRequest<ClassSummaryRow[]>(workspacePath(workspaceId,'/class-alive/summaries'));
+    if(version===summaryLoadVersion&&workspaceId===props.workspace.id)summaries.value=rows;
+  }catch(e){
+    if(version===summaryLoadVersion&&workspaceId===props.workspace.id){
+      summaries.value=[];
+      error.value=e instanceof Error?e.message:'No se pudieron cargar los resúmenes de clase';
+    }
+  }
+}
+async function saveSummary(){
+  busy.value=true;error.value='';message.value='';
+  try{
+    await request('/class-alive/sessions/'+encodeURIComponent(summarySessionId.value)+'/summary',{
+      method:'POST',body:JSON.stringify({title:summaryTitle.value,body:summaryBody.value}),
+    });
+    await loadSummaries();
+    message.value='Resumen guardado como borrador. Revísalo antes de publicarlo. No es una calificación.';
+  }catch(e){error.value=e instanceof Error?e.message:'No se pudo guardar el resumen';}
+  finally{busy.value=false;}
+}
+async function publishSummary(){
+  if(!window.confirm('¿Publicar este resumen a los alumnos inscritos? Las notas de la clase deben estar publicadas. No sustituye una evidencia del Pasaporte.'))return;
+  busy.value=true;error.value='';message.value='';
+  try{
+    await request('/class-alive/sessions/'+encodeURIComponent(summarySessionId.value)+'/summary/publish',{method:'POST'});
+    await loadSummaries();
+    message.value='Resumen publicado para los alumnos inscritos en el curso.';
+  }catch(e){error.value=e instanceof Error?e.message:'No se pudo publicar el resumen';}
+  finally{busy.value=false;}
+}
+async function suggestSummary(){
+  if(!window.confirm('Esto envía las notas de esta clase al proveedor de IA configurado y guarda solo un borrador. No se publica ni califica a nadie. Si el proveedor está apagado, no se genera nada.'))return;
+  busy.value=true;error.value='';message.value='';
+  try{
+    const draft=await request<{title:string;body:string;reviewRequired:boolean}>(
+      '/class-alive/sessions/'+encodeURIComponent(summarySessionId.value)+'/suggest-summary',
+      {method:'POST',body:JSON.stringify({approveExternalProcessing:true})},
+    );
+    summaryTitle.value=draft.title;summaryBody.value=draft.body;
+    await loadSummaries();
+    message.value='Borrador propuesto. Corrígelo y publícalo tú. No se publicó solo.';
+  }catch(e){error.value=e instanceof Error?e.message:'No se pudo proponer el resumen';}
+  finally{busy.value=false;}
+}
 const input='mt-2 w-full rounded-xl border border-outline bg-surface p-3 text-sm outline-brand';
 </script>
 <template>
@@ -327,7 +386,7 @@ const input='mt-2 w-full rounded-xl border border-outline bg-surface p-3 text-sm
     </section>
     <section v-if="status==='ready'" class="mt-6 rounded-2xl border border-outline bg-surface p-6">
       <h2 class="flex items-center gap-2 text-lg font-extrabold"><GraduationCap :size="20" class="text-brand"/> Clase Viva · notas del docente</h2>
-      <p class="mt-2 text-xs text-muted">Registra lo aprendido y las dificultades de la clase. Primero se guarda como borrador; luego podrás aprobarlo y publicarlo a los alumnos inscritos. La generación automática con IA está pendiente.</p>
+      <p class="mt-2 text-xs text-muted">Registra lo aprendido y las dificultades de la clase. Primero se guarda como borrador; luego podrás aprobarlo y publicarlo a los alumnos inscritos.</p>
       <form class="mt-5 grid gap-3" @submit.prevent="saveReflection">
         <label class="text-xs font-semibold">Clase asociada a un curso<select v-model="reflectSessionId" required :class="input" @change="reflectNotes=reflections.find(x=>x.sessionId===reflectSessionId)?.notes||''">
           <option value="">Selecciona una clase</option>
@@ -338,6 +397,24 @@ const input='mt-2 w-full rounded-xl border border-outline bg-surface p-3 text-sm
         <button v-if="reflections.some(x=>x.sessionId===reflectSessionId&&x.status!=='PUBLISHED')" type="button" :disabled="busy" class="rounded-xl border border-emerald-300 px-5 py-3 text-xs font-bold text-success disabled:opacity-40" @click="publishReflection">Aprobar y publicar</button></div>
       </form>
       <div class="mt-5 space-y-2"><div v-for="item in reflections" :key="item.id" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-outline p-3"><span class="text-sm font-semibold">{{ sessions.find(x=>x.id===item.sessionId)?.title||'Clase' }}</span><span class="text-xs font-semibold" :class="item.status==='PUBLISHED'?'text-success':'text-warning'">{{ item.status==='PUBLISHED'?'Publicado':'Borrador' }}</span></div></div>
+    </section>
+    <section v-if="status==='ready'" class="mt-6 rounded-2xl border border-outline bg-surface p-6">
+      <h2 class="flex items-center gap-2 text-lg font-extrabold"><BookOpen :size="20" class="text-brand"/> Resumen breve para el alumno</h2>
+      <p class="mt-2 text-xs text-muted">Un texto corto, distinto de las notas completas. Se publica solo si tú lo apruebas y las notas ya están publicadas. No es una calificación ni una evidencia del Pasaporte. La propuesta con IA queda apagada hasta configurar un proveedor y nunca se publica sola.</p>
+      <form class="mt-5 grid gap-3" @submit.prevent="saveSummary">
+        <label class="text-xs font-semibold">Clase con notas<select v-model="summarySessionId" required :class="input" @change="applySummary">
+          <option value="">Selecciona una clase</option>
+          <option v-for="session in sessions.filter(x=>x.courseId)" :key="session.id" :value="session.id">{{ session.title }}</option>
+        </select></label>
+        <label class="text-xs font-semibold">Título<input v-model="summaryTitle" required minlength="3" maxlength="120" :class="input" placeholder="Ej. Ecuaciones de primer grado"/></label>
+        <label class="text-xs font-semibold">Resumen<textarea v-model="summaryBody" required minlength="40" maxlength="1500" rows="4" :class="input" placeholder="Hoy vimos cómo despejar la incógnita. El siguiente paso es practicar dos ecuaciones en casa."></textarea></label>
+        <div class="flex flex-wrap gap-2">
+          <button :disabled="busy||!summarySessionId||summaries.some(x=>x.sessionId===summarySessionId&&x.status==='PUBLISHED')" class="rounded-xl bg-brand px-5 py-3 text-xs font-bold text-white disabled:opacity-40">Guardar borrador</button>
+          <button v-if="summaries.some(x=>x.sessionId===summarySessionId&&x.status!=='PUBLISHED')" type="button" :disabled="busy" class="rounded-xl border border-emerald-300 px-5 py-3 text-xs font-bold text-success disabled:opacity-40" @click="publishSummary">Aprobar y publicar</button>
+          <button type="button" :disabled="busy||!summarySessionId||summaries.some(x=>x.sessionId===summarySessionId&&x.status==='PUBLISHED')" class="rounded-xl border border-outline px-5 py-3 text-xs font-bold disabled:opacity-40" @click="suggestSummary">Proponer borrador con IA</button>
+        </div>
+      </form>
+      <div class="mt-5 space-y-2"><div v-for="item in summaries" :key="item.id" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-outline p-3"><span class="text-sm font-semibold">{{ item.title }}</span><span class="text-xs font-semibold" :class="item.status==='PUBLISHED'?'text-success':'text-warning'">{{ item.status==='PUBLISHED'?'Publicado':item.source==='AI_DRAFT'?'Borrador de IA':'Borrador' }}</span></div></div>
     </section>
     <section v-if="status==='ready'" class="mt-6 rounded-2xl border border-outline bg-surface p-6"><div class="flex items-center gap-2"><CalendarDays :size="21" class="text-brand"/><h2 class="text-lg font-extrabold">Agenda real</h2></div><p class="mt-2 text-xs text-muted">Clases individuales, grupales o semanales. Las series respetan la disponibilidad del profesor y sus días libres, incluso al cambiar el horario de verano. Hasta conectar Google/Zoom, pega un enlace HTTPS.</p><form class="mt-6 grid gap-4 md:grid-cols-3" @submit.prevent="addSession"><label class="text-xs font-semibold">Título<input v-model="sessionTitle" required minlength="3" placeholder="Ej. Clase de refuerzo" :class="input"/></label><label class="text-xs font-semibold">Profesor<select v-model="sessionTeacherId" required :class="input"><option v-for="teacher in teachers" :key="teacher.id" :value="teacher.id">{{ teacher.user.name }}</option></select></label><label class="text-xs font-semibold">Curso<select v-model="sessionCourseId" :class="input"><option value="">Sin curso asociado</option><option v-for="course in courses" :key="course.id" :value="course.id">{{ course.title }}</option></select></label><label class="text-xs font-semibold">Fecha<input v-model="sessionDate" required type="date" :class="input"/></label><label class="text-xs font-semibold">Desde<input v-model="startTime" required type="time" :class="input"/></label><label class="text-xs font-semibold">Hasta<input v-model="endTime" required type="time" :class="input"/></label><label class="text-xs font-semibold">Modalidad<select v-model="mode" :class="input"><option value="ONLINE">Virtual</option><option value="ONSITE">Presencial</option><option value="HYBRID">Híbrida</option></select></label><label v-if="mode!=='ONSITE'" class="text-xs font-semibold"><span class="flex gap-1"><Video :size="13"/> Enlace HTTPS</span><input v-model="meetingUrl" required type="url" placeholder="https://meet.google.com/..." :class="input"/></label><label class="text-xs font-semibold">Cupos disponibles<input v-model.number="capacity" type="number" required min="1" max="500" :class="input" placeholder="1"/></label><label class="text-xs font-semibold">Repetición<select v-model.number="repeatWeeks" :class="input">
       <option :value="1">Solo esta vez</option>

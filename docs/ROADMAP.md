@@ -32,7 +32,7 @@ Cada marca `[x]` indica funcionalidad codificada en el repo, **no un lanzamiento
 - [x] Clase Viva: observaciones y publicación de notas bajo supervisión humana.
 - [x] Prácticas redactadas por profesores, corrección automática y hasta tres intentos.
 - [x] Pasaporte inicial con resultados de prácticas y competencias basadas únicamente en evidencias revisadas por docentes, además de metas con estados auditables.
-- [~] Generación de **prácticas** con OpenAI Responses API, opt-in y revisión/edición docente, diez usos diarios compartidos por academia; pendiente validar con API key real. Resúmenes generados automáticamente aún no implementados.
+- [~] Generación de **prácticas** con OpenAI Responses API, opt-in y revisión/edición docente, diez usos diarios compartidos por academia; pendiente validar con API key real. Los resúmenes breves de clase se guardan como borrador (manual o propuesto por el mismo proveedor) y solo el docente los publica.
 - [~] Profe SOS con acceso limitado a **notas publicadas** de cursos inscritos, referencias a las clases y derivación al profesor; pendiente probar API externa y añadir otros materiales autorizados.
 - [x] Exportación privada de calendario `.ics` filtrada por rol (importación manual, sin OAuth).
 - [ ] OAuth Meet/Calendar, Zoom y Google Drive con lifecycle, revocación y tests.
@@ -296,3 +296,9 @@ Cumplir [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Nunca considerar CI verde 
 ## Hito 43 — importación de materiales desde Google Drive
 - Selector oficial con autorización drive.file bajo acción explícita, descarga limitada en navegador y guardado como borrador mediante la carga privada existente. PDF/PNG/JPEG hasta 5 MiB; permisos, cuotas y publicación existentes. No se guarda token ni se comparte Drive públicamente. Copia estática, no sincronización ni documentos nativos.
 - Flag desactivado por defecto, configuración pública restringida y preflight; pruebas simuladas incorporadas a CI, ejecución integral y proveedor real pendientes. Ver [GOOGLE_DRIVE_PICKER.md](GOOGLE_DRIVE_PICKER.md).
+
+## Hito 44 — resúmenes breves de clase (2026-12-04)
+- [x] Resumen por clase, distinto de las notas completas: título y texto de 40 a 1500 caracteres, borrador editable y publicación humana.
+- [x] Solo se publica si las notas de esa clase ya están publicadas. Una vez publicado no se sobrescribe. No es calificación ni evidencia del Pasaporte.
+- [x] Alumnos matriculados ven el resumen publicado; docentes no asignados y otras academias no. Propuesta de IA opcional, con consentimiento por acción y la cuota diaria existente, apagada sin proveedor.
+- [ ] Validar el proveedor real, la experiencia en móvil y que el texto publicado no filtre datos personales. No hay publicación automática.

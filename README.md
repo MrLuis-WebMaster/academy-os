@@ -132,6 +132,10 @@ AcademyOS sirve a profesores independientes (**SOLO**) y pequeñas academias con
 - [Bonos de clases, créditos y devolución en cancelaciones](docs/CLASS_PACKAGES.md) — registros manuales, sin checkout real.
 - [Tarjetas de estudio, microlecciones y propuestas con IA supervisadas](docs/CLASS_ALIVE_STUDY.md) — solo los recursos publicados llegan a estudiantes matriculados.
 
+## Resumen breve de clase — 2026-12-04
+
+En Gestión real, el docente guarda un resumen corto por clase y lo publica a los alumnos inscritos solo después de publicar las notas. El Aula Digital lo muestra aparte de las notas completas. No es una calificación. Si el proveedor de IA está configurado, puede proponer un borrador con consentimiento explícito; sin proveedor el botón no genera texto. Ver [tarjetas y resúmenes](docs/CLASS_ALIVE_STUDY.md).
+
 ## Estado y próximos pasos
 
 - [Roadmap actualizado](docs/ROADMAP.md)

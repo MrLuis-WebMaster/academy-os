@@ -1,4 +1,9 @@
 import {Module} from '@nestjs/common';
+import {ClassSummaryController} from './presentation/class-summary.controller.js';
+import {ClassSummaryUseCases} from './application/class-summary-use-cases.js';
+import {SuggestClassSummaryUseCase} from './application/suggest-class-summary.js';
+import {PrismaClassSummaryRepository} from './infrastructure/prisma-class-summary-repository.js';
+import {OpenAiClassSummaryAdapter} from './infrastructure/openai-class-summary-adapter.js';
 import {FlashcardReviewsController} from './presentation/flashcard-reviews.controller.js';
 import {FlashcardReviews} from './application/flashcard-reviews.js';
 import {PrismaFlashcardReviews} from './infrastructure/prisma-flashcard-reviews.js';
@@ -35,8 +40,16 @@ import {PrismaStudentTutorRepository} from './infrastructure/prisma-student-tuto
 import {OpenAiTutorAdapter} from './infrastructure/openai-tutor-adapter.js';
 
 @Module({
- controllers:[AiLearningAssetsController,LearningAssetsController,SosReferralsController,TeachingMethodologyController,StudentProgressController,PracticeController,ClassAliveController,AiClassAliveController,ProfeSosController,FlashcardReviewsController],
+ controllers:[AiLearningAssetsController,LearningAssetsController,SosReferralsController,TeachingMethodologyController,StudentProgressController,PracticeController,ClassAliveController,AiClassAliveController,ProfeSosController,FlashcardReviewsController,ClassSummaryController],
  providers:[{
+  provide:ClassSummaryUseCases,
+  useFactory:()=>new ClassSummaryUseCases(new PrismaClassSummaryRepository(),new PrismaMembershipAdapter()),
+ },{
+  provide:SuggestClassSummaryUseCase,
+  useFactory:()=>new SuggestClassSummaryUseCase(
+    new PrismaClassSummaryRepository(),new PrismaMembershipAdapter(),new OpenAiClassSummaryAdapter(),
+  ),
+ },{
   provide:FlashcardReviews,
   useFactory:()=>new FlashcardReviews(new PrismaFlashcardReviews(),new PrismaMembershipAdapter()),
  },{

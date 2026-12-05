@@ -31,10 +31,17 @@ Las tarjetas se pueden girar, avanzar y marcar como «la recuerdo»/«repasar» 
 
 Las microlecciones muestran una explicación y pasos breves, con una pregunta de revisión cuando exista. Se requiere revisión manual de accesibilidad y aprendizaje en móvil/PC, así como política de privacidad/retención antes del lanzamiento.
 
+## Hito 44 — resumen breve para el alumno
+`POST /api/v1/workspaces/:workspaceId/class-alive/sessions/:sessionId/summary` guarda título y texto como borrador. Exige notas de esa clase y un curso. `POST .../summary/publish` solo funciona si esas notas ya están `PUBLISHED`. `GET .../class-alive/summaries` es para el equipo; `GET .../class-alive/summaries/published` es para el alumno matriculado.
+
+`POST .../suggest-summary` con `{"approveExternalProcessing":true}` propone un borrador si el proveedor de IA está configurado. Comparte la cuota diaria de la academia. Si el resumen ya está publicado, no lo reemplaza. El resultado sigue en borrador.
+
+El Aula Digital muestra el resumen publicado aparte de las notas. No suma dominio ni evidencia.
+
 ## Pendientes
 - Subir y almacenar audio, transcripción y edición segura de notas por voz.
 - Material interactivo de speaking, pronunciación, simulacros, música y portafolios visuales.
-- Progreso persistente de repaso espaciado, si se implementa con consentimiento, sin mezclarlo con competencias certificadas.
+- El repaso espaciado persistente ya existe y sigue sin mezclarse con competencias certificadas. Falta la sesión global de todo el historial.
 - Tests E2E de publicación, cambio de academia, PWA, IA real y límites de tamaño por proveedor.
 
 ## Hito 41 — repetición espaciada de Clase Viva

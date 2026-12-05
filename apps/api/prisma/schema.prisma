@@ -114,6 +114,7 @@ model User {
   revokedPackageEntitlements ClassPackageEntitlement[] @relation("PackageRevoker")
   createdLearningAssets LearningAsset[]
   flashcardReviews FlashcardReview[]
+  classSummaries ClassSummary[]
   connections ExternalConnection[]
   packageOrders PackageOrder[] @relation("PackageOrderStudent")
   reviewedPackageOrders PackageOrder[] @relation("PackageOrderReviewer")
@@ -293,6 +294,7 @@ model ClassSession {
   series ClassSeries? @relation(fields:[seriesId],references:[id],onDelete:SetNull)
   calendarSyncLinks CalendarSyncLink[]
   reflection  ClassReflection?
+  summary     ClassSummary?
   resources   Resource[]
   @@index([workspaceId, startsAt])
   @@index([seriesId])
@@ -308,6 +310,23 @@ model ClassReflection {
   session    ClassSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   activities Activity[]
   learningAssets LearningAsset[]
+  summary    ClassSummary?
+}
+
+model ClassSummary {
+  id              String        @id @default(cuid())
+  sessionId       String        @unique
+  reflectionId    String        @unique
+  title           String
+  body            String
+  status          ContentStatus @default(DRAFT)
+  source          String        @default("MANUAL")
+  approvedAt      DateTime?
+  createdByUserId String
+  session         ClassSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  reflection      ClassReflection @relation(fields: [reflectionId], references: [id], onDelete: Cascade)
+  createdBy       User          @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+  @@index([createdByUserId])
 }
 
 model Activity {
