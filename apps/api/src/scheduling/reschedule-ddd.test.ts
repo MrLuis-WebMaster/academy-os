@@ -6,7 +6,7 @@ import type {SessionRescheduleRepository} from '../modules/scheduling/applicatio
 import type {MembershipPort,WorkspaceRole} from '../modules/academics/application/ports.js';
 
 const now=new Date('2026-11-01T00:00:00Z');
-const move={startsAt:'2026-12-02T14:00:00Z',endsAt:'2026-12-02T15:00:00Z',reason:'Cambio solicitado por el profesor'};
+const move={startsAt:'2027-06-02T14:00:00Z',endsAt:'2027-06-02T15:00:00Z',reason:'Cambio solicitado por el profesor'};
 test('reschedule policy validates dates, duration and explanation',()=>{
  const plan=planReschedule(move,now);
  assert.equal(plan.reason,'Cambio solicitado por el profesor');

@@ -6,7 +6,7 @@ import type {TeacherTimeOffRepository} from '../modules/scheduling/application/t
 import type {MembershipPort,WorkspaceRole} from '../modules/academics/application/ports.js';
 
 const now=new Date('2026-11-01T00:00:00Z');
-const request={teacherProfileId:'teacher1',startsAt:'2026-12-01T08:00:00-05:00',endsAt:'2026-12-02T08:00:00-05:00',reason:'Cita médica'};
+const request={teacherProfileId:'teacher1',startsAt:'2027-06-01T08:00:00-05:00',endsAt:'2027-06-02T08:00:00-05:00',reason:'Cita médica'};
 test('time off must be future, timezone-aware and reasoned',()=>{
  const parsed=parseTimeOffWindow(request,now);
  assert.equal(parsed.reason,'Cita médica');
