@@ -6,6 +6,7 @@ import {
   PracticeAccessDenied,PracticeConflict,PracticeNotFound,PracticePrerequisiteMissing,
 } from '../application/practice-use-cases.js';
 import {InvalidPracticeInput} from '../domain/practice.js';
+import {coversSession,taughtBy} from '../../../shared/taught-by.js';
 
 export class PrismaPracticeRepository implements PracticeRepository {
   private async teachingScope(tx:Prisma.TransactionClient,workspaceId:string,userId:string,sessionId:string){
@@ -21,7 +22,9 @@ export class PrismaPracticeRepository implements PracticeRepository {
     if(!members.length)throw new PracticeAccessDenied();
     if(!session)throw new PracticeNotFound('Course session not found');
     const manager=members.some(m=>m.role==='OWNER'||m.role==='ADMIN');
-    if(!manager&&session.teacher?.userId!==userId)throw new PracticeAccessDenied();
+    if(!manager&&session.teacher?.userId!==userId&&!await coversSession(tx,workspaceId,userId,sessionId)){
+      throw new PracticeAccessDenied();
+    }
     return session;
   }
 
@@ -51,7 +54,7 @@ export class PrismaPracticeRepository implements PracticeRepository {
     const manager=members.some(m=>m.role==='OWNER'||m.role==='ADMIN');
     return prisma.activity.findMany({
       where:{
-        reflection:{session:{workspaceId,...(!manager?{teacher:{workspaceId,userId:actorId}}:{})}},
+        reflection:{session:{workspaceId,...(!manager?taughtBy(workspaceId,actorId):{})}},
       },
       select:{
         id:true,title:true,questions:true,publishedAt:true,

@@ -136,6 +136,10 @@ AcademyOS sirve a profesores independientes (**SOLO**) y pequeñas academias con
 
 En Gestión real, el docente guarda un resumen corto por clase y lo publica a los alumnos inscritos solo después de publicar las notas. El Aula Digital lo muestra aparte de las notas completas. No es una calificación. Si el proveedor de IA está configurado, puede proponer un borrador con consentimiento explícito; sin proveedor el botón no genera texto. Ver [tarjetas y resúmenes](docs/CLASS_ALIVE_STUDY.md).
 
+## Suplencias — 2026-12-04
+
+En Gestión real, el propietario o un administrador puede asignar un docente suplente a una clase confirmada que todavía no empieza. El suplente ve esa clase y puede registrar asistencia y notas. No cancela la serie ni recibe el motivo interno. El aviso dentro de AcademyOS tampoco lo incluye. Ver [agenda](docs/SCHEDULING_FEATURES.md).
+
 ## Estado y próximos pasos
 
 - [Roadmap actualizado](docs/ROADMAP.md)

@@ -118,6 +118,8 @@ model User {
   connections ExternalConnection[]
   packageOrders PackageOrder[] @relation("PackageOrderStudent")
   reviewedPackageOrders PackageOrder[] @relation("PackageOrderReviewer")
+  assignedSessionCovers SessionCover[] @relation("CoverAssigner")
+  releasedSessionCovers SessionCover[] @relation("CoverReleaser")
 }
 
 model Workspace {
@@ -140,6 +142,7 @@ model Workspace {
   subjects    Subject[]
   courses     Course[]
   sessions    ClassSession[]
+  sessionCovers SessionCover[]
   resources   Resource[]
   connections ExternalConnection[]
   setupRequests SetupRequest[]
@@ -192,6 +195,7 @@ model TeacherProfile {
   user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   courses     CourseTeacher[]
   sessions    ClassSession[]
+  sessionCovers SessionCover[]
   availabilitySlots WeeklyAvailability[]
   timeOffPeriods TeacherTimeOff[]
   classSeries ClassSeries[]
@@ -295,10 +299,30 @@ model ClassSession {
   calendarSyncLinks CalendarSyncLink[]
   reflection  ClassReflection?
   summary     ClassSummary?
+  covers      SessionCover[]
   resources   Resource[]
   @@index([workspaceId, startsAt])
   @@index([seriesId])
   @@index([roomId,startsAt])
+}
+
+model SessionCover {
+  id                          String         @id @default(cuid())
+  sessionId                   String
+  workspaceId                 String
+  substituteTeacherProfileId  String
+  assignedByUserId            String
+  reason                      String
+  createdAt                   DateTime       @default(now())
+  releasedAt                  DateTime?
+  releasedByUserId            String?
+  session                     ClassSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  workspace                   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  substitute                  TeacherProfile @relation(fields: [substituteTeacherProfileId], references: [id], onDelete: Cascade)
+  assignedBy                  User           @relation("CoverAssigner", fields: [assignedByUserId], references: [id], onDelete: Cascade)
+  releasedBy                  User?          @relation("CoverReleaser", fields: [releasedByUserId], references: [id], onDelete: SetNull)
+  @@index([workspaceId, substituteTeacherProfileId])
+  @@index([sessionId, releasedAt])
 }
 
 model ClassReflection {

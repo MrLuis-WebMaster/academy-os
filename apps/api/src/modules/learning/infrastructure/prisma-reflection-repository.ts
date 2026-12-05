@@ -5,6 +5,7 @@ import {
   ReflectionAccessDenied,ReflectionConflict,ReflectionNoCourse,
   ReflectionNotFound,ReflectionTeacherMismatch,
 } from '../application/reflection-use-cases.js';
+import {coversSession,taughtBy} from '../../../shared/taught-by.js';
 
 export class PrismaReflectionRepository implements ReflectionRepository {
   private async teachingAccess(
@@ -25,7 +26,9 @@ export class PrismaReflectionRepository implements ReflectionRepository {
     if(!session)throw new ReflectionNotFound();
     if(!session.courseId)throw new ReflectionNoCourse();
     const isManager=memberships.some(m=>m.role==='OWNER'||m.role==='ADMIN');
-    if(!isManager&&session.teacher?.userId!==userId)throw new ReflectionTeacherMismatch();
+    if(!isManager&&session.teacher?.userId!==userId&&!await coversSession(tx,workspaceId,userId,sessionId)){
+      throw new ReflectionTeacherMismatch();
+    }
     return session;
   }
 
@@ -36,7 +39,7 @@ export class PrismaReflectionRepository implements ReflectionRepository {
     if(!memberships.length)throw new ReflectionAccessDenied();
     const isManager=memberships.some(m=>m.role==='OWNER'||m.role==='ADMIN');
     return prisma.classReflection.findMany({
-      where:{session:{workspaceId,...(!isManager?{teacher:{workspaceId,userId}}:{})}},
+      where:{session:{workspaceId,...(!isManager?taughtBy(workspaceId,userId):{})}},
       select:{
         id:true,sessionId:true,status:true,notes:true,approvedAt:true,
         session:{select:{title:true,courseId:true}},

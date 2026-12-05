@@ -35,7 +35,7 @@ const props = defineProps<{ workspace: { id: string; name: string; type: 'SOLO'|
 type Subject = { id:string; name:string };
 type Course = { id:string; title:string; summary:string|null; subjectId:string|null;requiresPackage:boolean };
 type Teacher = { id:string; userId:string; user:{name:string} };
-type Lesson = { id:string;courseId:string|null; title:string; startsAt:string; endsAt:string; mode:'ONLINE'|'ONSITE'|'HYBRID'; status:string; location:string|null;meetingUrl:string|null;capacity:number;seriesId?:string|null;seriesIndex?:number|null;roomId:string|null };
+type Lesson = { id:string;courseId:string|null; title:string; startsAt:string; endsAt:string; mode:'ONLINE'|'ONSITE'|'HYBRID'; status:string; location:string|null;meetingUrl:string|null;capacity:number;seriesId?:string|null;seriesIndex?:number|null;roomId:string|null;teacherProfileId?:string|null;covers?:Array<{id:string;substitute:{id:string;user:{name:string}}}> };
 const subjects=ref<Subject[]>([]), courses=ref<Course[]>([]), teachers=ref<Teacher[]>([]), sessions=ref<Lesson[]>([]);
 type Member={role:string;user:{id:string;name:string;email:string}};
 const members=ref<Member[]>([]);
@@ -169,6 +169,36 @@ watch(()=>props.workspace.id,async()=>{
 });
 onMounted(async()=>{await refresh();await loadMaterials();await loadReflections();await loadSummaries();});
 async function enroll(){busy.value=true;error.value='';message.value='';try{await request('/enrollments',{method:'POST',body:JSON.stringify({courseId:enrollmentCourse.value,studentUserId:enrollmentStudent.value})});message.value='Alumno inscrito correctamente.';}catch(e){error.value=e instanceof Error?e.message:'No se pudo inscribir';}finally{busy.value=false;}}
+const coverSessionId=ref(''),coverTeacherId=ref(''),coverReason=ref('');
+async function assignCover(){
+  if(busy.value)return;
+  const workspaceId=props.workspace.id;
+  busy.value=true;error.value='';message.value='';
+  try{
+    await apiRequest(workspacePath(workspaceId,'/sessions/'+encodeURIComponent(coverSessionId.value)+'/cover'),{
+      method:'POST',body:JSON.stringify({substituteTeacherProfileId:coverTeacherId.value,reason:coverReason.value}),
+    });
+    if(workspaceId!==props.workspace.id)return;
+    coverReason.value='';
+    await refresh();
+    message.value='Suplente asignado. El docente original sigue a cargo de la serie y el aviso no incluye el motivo.';
+  }catch(e){
+    if(workspaceId===props.workspace.id)error.value=e instanceof Error?e.message:'No se pudo asignar el suplente';
+  }finally{busy.value=false;}
+}
+async function releaseCover(sessionId:string){
+  if(busy.value||!window.confirm('¿Retirar al suplente? La clase vuelve al docente asignado.'))return;
+  const workspaceId=props.workspace.id;
+  busy.value=true;error.value='';message.value='';
+  try{
+    await apiRequest(workspacePath(workspaceId,'/sessions/'+encodeURIComponent(sessionId)+'/cover/release'),{method:'POST'});
+    if(workspaceId!==props.workspace.id)return;
+    await refresh();
+    message.value='Suplencia retirada.';
+  }catch(e){
+    if(workspaceId===props.workspace.id)error.value=e instanceof Error?e.message:'No se pudo retirar el suplente';
+  }finally{busy.value=false;}
+}
 async function cancelSession(session:Lesson){
   if(busy.value||!window.confirm('¿Cancelar esta clase? Se liberará el horario y los alumnos con reserva recibirán un aviso dentro de AcademyOS. No se enviarán correos ni mensajes externos.'))return;
   const workspaceId=props.workspace.id;
@@ -431,7 +461,18 @@ const input='mt-2 w-full rounded-xl border border-outline bg-surface p-3 text-sm
        </option>
       </select>
      </label><label v-if="mode!=='ONLINE'" class="text-xs font-semibold"><span class="flex gap-1"><MapPin :size="13"/> Dirección o sede</span><input v-model="location" required placeholder="Sede Centro, Aula 2" :class="input"/></label><div class="flex items-end"><button :disabled="busy||!teachers.length" class="w-full rounded-xl bg-brand px-5 py-3 text-xs font-bold text-white disabled:opacity-60">{{ busy?'Guardando...':'Agendar clase' }}</button></div></form>
-      <div class="mt-7 divide-y divide-outline"><div v-for="session in sessions" :key="session.id" class="flex flex-wrap items-center justify-between gap-3 py-4"><div><p class="text-sm font-bold">{{ session.title }} <span v-if="session.seriesId" class="ml-1 rounded-md bg-brand-soft px-2 py-0.5 text-[10px] font-semibold text-brand">Clase semanal {{(session.seriesIndex??0)+1}}</span></p><p class="mt-1 text-xs text-muted">{{ new Date(session.startsAt).toLocaleString('es-CO') }} · {{ session.mode==='ONLINE'?'Virtual':session.mode==='ONSITE'?'Presencial':'Híbrida' }}</p></div><div class="flex items-center gap-3"><span class="rounded-full px-3 py-1 text-xs font-bold" :class="session.status==='CANCELLED'?'bg-surface-muted text-muted':'bg-success-soft text-success'">{{ session.status }}</span><button v-if="session.status==='CONFIRMED'" :disabled="busy" class="rounded-lg border border-rose-200 px-3 py-1 text-xs font-bold text-rose-600 disabled:opacity-40" @click="cancelSession(session)">Cancelar</button></div></div><p v-if="!sessions.length" class="py-5 text-sm text-muted">Todavía no hay clases programadas.</p></div>
+      <div class="mt-7 divide-y divide-outline"><div v-for="session in sessions" :key="session.id" class="flex flex-wrap items-center justify-between gap-3 py-4"><div><p class="text-sm font-bold">{{ session.title }} <span v-if="session.seriesId" class="ml-1 rounded-md bg-brand-soft px-2 py-0.5 text-[10px] font-semibold text-brand">Clase semanal {{(session.seriesIndex??0)+1}}</span></p><p class="mt-1 text-xs text-muted">{{ new Date(session.startsAt).toLocaleString('es-CO') }} · {{ session.mode==='ONLINE'?'Virtual':session.mode==='ONSITE'?'Presencial':'Híbrida' }}</p><p v-if="session.covers?.[0]" class="mt-1 text-xs font-semibold text-brand">Suplente: {{ session.covers[0].substitute.user.name }}</p></div><div class="flex items-center gap-3"><span class="rounded-full px-3 py-1 text-xs font-bold" :class="session.status==='CANCELLED'?'bg-surface-muted text-muted':'bg-success-soft text-success'">{{ session.status }}</span><button v-if="session.status==='CONFIRMED'" :disabled="busy" class="rounded-lg border border-rose-200 px-3 py-1 text-xs font-bold text-rose-600 disabled:opacity-40" @click="cancelSession(session)">Cancelar</button></div></div><p v-if="!sessions.length" class="py-5 text-sm text-muted">Todavía no hay clases programadas.</p></div>
+    </section>
+    <section v-if="status==='ready' && ['OWNER','ADMIN'].includes(role)" class="mt-6 rounded-2xl border border-outline bg-surface p-6">
+      <h2 class="text-lg font-extrabold">Suplencias</h2>
+      <p class="mt-2 text-xs text-muted">Asigna un docente del mismo espacio a una clase confirmada que aún no empieza. No puede chocar con otra clase ni con una ausencia. El motivo queda en la academia y no se envía a los alumnos. El suplente puede tomar asistencia y notas de esa clase; no cancela la serie.</p>
+      <form class="mt-4 grid gap-3 md:grid-cols-2" @submit.prevent="assignCover">
+        <label class="text-xs font-semibold">Clase<select v-model="coverSessionId" required :class="input"><option value="">Selecciona una clase</option><option v-for="session in sessions.filter(item=>item.status==='CONFIRMED')" :key="session.id" :value="session.id">{{ session.title }}</option></select></label>
+        <label class="text-xs font-semibold">Suplente<select v-model="coverTeacherId" required :class="input"><option value="">Selecciona un docente</option><option v-for="teacher in teachers" :key="teacher.id" :value="teacher.id">{{ teacher.user.name }}</option></select></label>
+        <label class="text-xs font-semibold md:col-span-2">Motivo interno<textarea v-model="coverReason" required minlength="5" maxlength="300" rows="2" :class="input" placeholder="Cobertura por ausencia del docente titular"></textarea></label>
+        <button :disabled="busy" class="rounded-xl bg-brand px-5 py-3 text-xs font-bold text-white disabled:opacity-60 md:col-span-2">Asignar suplente</button>
+      </form>
+      <div class="mt-4 space-y-2"><div v-for="session in sessions.filter(item=>item.covers?.length)" :key="session.id" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-outline p-3"><span class="text-sm font-semibold">{{ session.title }} · {{ session.covers?.[0]?.substitute.user.name }}</span><button type="button" :disabled="busy" class="rounded-lg border border-outline px-3 py-2 text-xs font-bold" @click="releaseCover(session.id)">Retirar</button></div></div>
     </section>
   <PrivateMaterialsManager v-if="status==='ready' && ['OWNER','ADMIN','TEACHER'].includes(role)" :workspace-id="workspace.id" :courses="courses" />
   <GoogleCalendarConnection v-if="status==='ready' && ['OWNER','ADMIN','TEACHER'].includes(role)" :workspace-id="workspace.id" :sessions="sessions" @updated="refresh" />

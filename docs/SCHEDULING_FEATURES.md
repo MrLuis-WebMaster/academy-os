@@ -20,5 +20,10 @@ GET/POST /api/v1/workspaces/:workspaceId/locations/campuses; PATCH /locations/ca
 
 Solo OWNER/ADMIN crean y modifican sedes/aulas; profesores pueden consultarlas. Una aula física tiene capacidad máxima, pertenece a una academia y no puede reservarse para dos clases confirmadas simultáneas. No se desactivan aulas/sedes utilizadas por clases futuras. ONLINE nunca acepta `roomId`; ONSITE/HYBRID pueden vincular una sala o dirección manual.
 
+## Suplencias
+POST /api/v1/workspaces/:workspaceId/sessions/:sessionId/cover con `substituteTeacherProfileId` y `reason` asigna un docente del mismo espacio a una clase confirmada que aún no empieza. Solo OWNER/ADMIN. El docente titular permanece. El suplente no puede solaparse con otra clase confirmada, otra suplencia activa ni una ausencia.
+
+POST .../cover/release retira la suplencia activa. El motivo no se copia al aviso interno ni al correo. El suplente consulta la clase, registra asistencia y contenidos de esa sesión, y no puede cancelarla.
+
 ## Fuera del alcance probado
 La hora de los formularios web se construye actualmente en la zona horaria del dispositivo. La programación global, OAuth, calendarios externos, pagos, festivos de otros países y validación manual con usuarios reales siguen pendientes.

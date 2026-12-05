@@ -297,3 +297,8 @@ pnpm typecheck && pnpm test && pnpm build
 - El docente escribe un resumen corto por clase o pide un borrador al proveedor de IA ya existente. El borrador no se publica solo. Publicar exige notas de Clase Viva ya publicadas y queda bloqueado si el resumen ya se publicó.
 - Los alumnos matriculados lo ven en el Aula Digital, separado de las notas completas. No modifica competencias, metas ni intentos. La propuesta de IA comparte la cuota diaria y el consentimiento por acción; sin `ACADEMY_AI_ENABLED` y clave no se genera nada.
 - Migración `zm_class_summaries`. Pruebas de dominio sin base de datos y prueba PostgreSQL de aislamiento, matrícula y publicación. Pendiente validar proveedor real y revisión pedagógica del texto.
+
+## Hito 45 — suplencias
+- Un gestor asigna un docente suplente a una clase confirmada futura. La serie y el docente titular no cambian. El suplente enseña esa sesión: agenda, asistencia, notas, prácticas y materiales. No cancela la clase.
+- Se rechaza si el suplente ya tiene clase, otra suplencia o una ausencia en ese horario, o si es el mismo docente. El motivo no viaja en el aviso ni por correo. Migración `zn_session_covers`.
+- Al retirar la suplencia se recupera el acceso del titular y el suplente deja de ver la clase. Pendiente probarlo con una academia real.

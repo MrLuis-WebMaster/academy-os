@@ -8,6 +8,7 @@ import {
 import {
  LearningAssetDenied,LearningAssetNotFound,LearningAssetConflict,
 } from '../application/learning-assets-use-cases.js';
+import {coversSession,taughtBy} from '../../../shared/taught-by.js';
 
 const fields={
  id:true,kind:true,title:true,content:true,publishedAt:true,
@@ -45,7 +46,9 @@ export class PrismaLearningAssetsRepository implements LearningAssetsRepository{
   if(!roles.length)throw new LearningAssetDenied();
   if(!session||!session.reflection)throw new LearningAssetNotFound();
   const manager=roles.some(item=>item.role==='OWNER'||item.role==='ADMIN');
-  if(!manager&&session.teacher?.userId!==actorId)throw new LearningAssetDenied();
+  if(!manager&&session.teacher?.userId!==actorId&&!await coversSession(tx,workspaceId,actorId,sessionId)){
+   throw new LearningAssetDenied();
+  }
   return session.reflection;
  }
  async create(workspaceId:string,actorId:string,input:LearningAssetDraft){
@@ -71,7 +74,7 @@ export class PrismaLearningAssetsRepository implements LearningAssetsRepository{
   const rows=await prisma.learningAsset.findMany({
    where:{
     reflection:{session:{workspaceId,course:{workspaceId},
-     ...(!manager?{teacher:{workspaceId,userId:actorId}}:{})}},
+     ...(!manager?taughtBy(workspaceId,actorId):{})}},
    },
    select:fields,orderBy:{createdAt:'desc'},take:100,
   });

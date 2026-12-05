@@ -9,6 +9,7 @@ import type {LessonRepository} from '../application/lesson-ports.js';
 import {
   LessonAccessDenied,LessonConflict,LessonNotFound,LessonReferenceInvalid,
 } from '../application/lesson-use-cases.js';
+import {taughtBy} from '../../../shared/taught-by.js';
 
 export class PrismaLessonRepository implements LessonRepository {
   async list(workspaceId:string,actorId:string) {
@@ -20,11 +21,16 @@ export class PrismaLessonRepository implements LessonRepository {
     if(!memberships.length)throw new LessonAccessDenied();
     const isManager=memberships.some(member=>member.role==='OWNER'||member.role==='ADMIN');
     return prisma.classSession.findMany({
-      where:{workspaceId,...(!isManager?{teacher:{workspaceId,userId:actorId}}:{})},
+      where:{workspaceId,...(!isManager?taughtBy(workspaceId,actorId):{})},
       select:{
         id:true,title:true,status:true,mode:true,startsAt:true,endsAt:true,
         location:true,meetingUrl:true,capacity:true,teacherProfileId:true,courseId:true,
         seriesId:true,seriesIndex:true,roomId:true,
+        covers:{
+          where:{releasedAt:null},
+          select:{id:true,substitute:{select:{id:true,user:{select:{name:true}}}}},
+          take:1,
+        },
       },
       orderBy:{startsAt:'asc'},take:100,
     });

@@ -10,6 +10,7 @@ import {AiQuotaReached} from '../application/suggest-practice-use-case.js';
 import {defaultTeachingMethodology,parseTeachingMethodology} from '../domain/teaching-methodology.js';
 import {lockPlan,limitsFor,quotasEnabled} from '../../saas/infrastructure/plan-policy.js';
 import {utcDayStart,DEFAULT_AI_DAILY_LIMIT} from '../../saas/domain/plan.js';
+import {coversSession,taughtBy} from '../../../shared/taught-by.js';
 
 export class PrismaClassSummaryRepository implements ClassSummaryRepository,ClassSummaryAiRepository {
   private async teachingAccess(
@@ -29,7 +30,9 @@ export class PrismaClassSummaryRepository implements ClassSummaryRepository,Clas
     if(!session)throw new SummaryNotFound();
     if(!session.courseId)throw new SummaryNoNotes('Class summaries require a class associated with a course');
     const isManager=memberships.some(m=>m.role==='OWNER'||m.role==='ADMIN');
-    if(!isManager&&session.teacher?.userId!==userId)throw new SummaryTeacherMismatch();
+    if(!isManager&&session.teacher?.userId!==userId&&!await coversSession(tx,workspaceId,userId,sessionId)){
+      throw new SummaryTeacherMismatch();
+    }
     return session;
   }
 
@@ -40,7 +43,7 @@ export class PrismaClassSummaryRepository implements ClassSummaryRepository,Clas
     if(!memberships.length)throw new SummaryAccessDenied();
     const isManager=memberships.some(m=>m.role==='OWNER'||m.role==='ADMIN');
     const rows=await prisma.classSummary.findMany({
-      where:{session:{workspaceId,...(!isManager?{teacher:{workspaceId,userId}}:{})}},
+      where:{session:{workspaceId,...(!isManager?taughtBy(workspaceId,userId):{})}},
       select:{
         id:true,sessionId:true,status:true,source:true,title:true,body:true,approvedAt:true,
         session:{select:{title:true,courseId:true}},
@@ -123,7 +126,7 @@ export class PrismaClassSummaryRepository implements ClassSummaryRepository,Clas
 
   async isAssignedTeacher(workspaceId:string,userId:string,sessionId:string){
     return Boolean(await prisma.classSession.findFirst({
-      where:{id:sessionId,workspaceId,teacher:{workspaceId,userId}},select:{id:true},
+      where:{id:sessionId,workspaceId,...taughtBy(workspaceId,userId)},select:{id:true},
     }));
   }
 

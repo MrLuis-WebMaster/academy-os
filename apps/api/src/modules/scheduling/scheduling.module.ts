@@ -33,12 +33,15 @@ import {PrismaTeacherTimeOffRepository} from './infrastructure/prisma-teacher-ti
 import {WeeklySeriesController} from './presentation/weekly-series.controller.js';
 import {CreateWeeklySeriesUseCase} from './application/create-weekly-series-use-case.js';
 import {PrismaWeeklySeriesRepository} from './infrastructure/prisma-weekly-series-repository.js';
+import {SessionCoverController} from './presentation/session-cover.controller.js';
+import {SessionCoverUseCases} from './application/session-cover-use-cases.js';
+import {PrismaSessionCoverRepository} from './infrastructure/prisma-session-cover-repository.js';
 import {SeriesCancellationController} from './presentation/series-cancellation.controller.js';
 import {CancelFutureSeriesUseCase} from './application/cancel-future-series-use-case.js';
 import {PrismaWeeklySeriesCancellationRepository} from './infrastructure/prisma-series-cancellation-repository.js';
 
 @Module({
-  controllers:[VenuesController,HolidayPolicyController,SeriesEditController,SeriesBookingsController,StudentBookingsController,LessonsController,RescheduleController,BookingActionsController,AvailabilityController,TeacherTimeOffController,WeeklySeriesController,SeriesCancellationController],
+  controllers:[VenuesController,HolidayPolicyController,SeriesEditController,SeriesBookingsController,StudentBookingsController,LessonsController,RescheduleController,BookingActionsController,AvailabilityController,TeacherTimeOffController,WeeklySeriesController,SeriesCancellationController,SessionCoverController],
   providers:[{
     provide:VenueUseCases,
     useFactory:()=>new VenueUseCases(new PrismaVenueRepository(),new PrismaMembershipAdapter()),
@@ -57,6 +60,9 @@ import {PrismaWeeklySeriesCancellationRepository} from './infrastructure/prisma-
   },{
     provide:LessonUseCases,
     useFactory:()=>new LessonUseCases(new PrismaLessonRepository(),new PrismaMembershipAdapter()),
+  },{
+    provide:SessionCoverUseCases,
+    useFactory:()=>new SessionCoverUseCases(new PrismaSessionCoverRepository(),new PrismaMembershipAdapter()),
   },{
     provide:CancelFutureSeriesUseCase,
     useFactory:()=>new CancelFutureSeriesUseCase(new PrismaWeeklySeriesCancellationRepository(),new PrismaMembershipAdapter()),
